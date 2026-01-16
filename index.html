@@ -36,7 +36,7 @@
   <button id="agendaTab" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Agenda</button>
   <button id="nieuwsTab" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Nieuws</button>
   <button id="hebTab" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Handelsmissies En Beurzen</button>
-    <button id="yepTab" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Young Entrepreneurs House</button>
+    <button id="yepTab" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Young Entrepreneurs</button>
     <button id="formsTab" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
   Forms
 </button>
@@ -146,7 +146,7 @@
 
       <!-- Left: Create Post -->
       <div class="flex-1">
-        <h2 class="text-2xl font-bold mb-4">Create Handelsmissies En Beurzen Post</h2>
+        <h2 class="text-2xl font-bold mb-4">Create Nieuws Post</h2>
 
         <div class="bg-white p-4 rounded shadow w-full max-w-lg">
           <label class="block mb-2 font-semibold">Title</label>
@@ -195,7 +195,7 @@
 
       <!-- Left: Create Post -->
       <div class="flex-1">
-        <h2 class="text-2xl font-bold mb-4">Create Young Entrepreneurs House Post</h2>
+        <h2 class="text-2xl font-bold mb-4">Create Nieuws Post</h2>
 
         <div class="bg-white p-4 rounded shadow w-full max-w-lg">
           <label class="block mb-2 font-semibold">Title</label>
@@ -274,6 +274,10 @@
     apiKey = prompt("Please enter your API key to access the dashboard:");
     if (!apiKey) alert("API key is required to proceed.");
   }
+
+  let editingPostId = null;
+  let editingApiUrl = null;
+  let editingSubmitId = null;
 
 
   // ---------------------------
@@ -408,8 +412,35 @@
         div.className = "bg-white p-2 rounded shadow flex justify-between items-center";
         const title = document.createElement("span");
         title.innerHTML = post.title;
-        const delBtn = document.createElement("button");
-        delBtn.textContent = "Delete";
+const actions = document.createElement("div");
+actions.className = "flex gap-2";
+
+const editBtn = document.createElement("button");
+editBtn.textContent = "Edit";
+editBtn.className = "px-2 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600";
+
+editBtn.onclick = () => {
+  startEditPost(post, apiUrl, containerId);
+};
+
+const delBtn = document.createElement("button");
+delBtn.textContent = "Delete";
+delBtn.className = "px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700";
+
+delBtn.onclick = async () => {
+  if (!confirm("Are you sure?")) return;
+  const res = await fetchWithApiKey(`${apiUrl.replace("get","delete")}/${post.id}`, {
+    method: "DELETE"
+  });
+  if (res.ok) loadPosts(apiUrl, containerId);
+};
+
+actions.appendChild(editBtn);
+actions.appendChild(delBtn);
+
+div.appendChild(title);
+div.appendChild(actions);
+
         delBtn.className = "px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700";
         delBtn.addEventListener("click", async () => {
           if (!confirm("Are you sure?")) return;
@@ -504,10 +535,19 @@ function setupSubmit(submitId, titleId, editorId, imageIds, statusId, apiUrl, co
     });
 
     try {
-      const res = await fetchWithApiKey(apiUrl, {
-        method: "POST",
-        body: formData
-      });
+const isEditing = editingPostId !== null;
+
+if (isEditing) {
+  formData.append("id", editingPostId);
+}
+
+const res = await fetchWithApiKey(
+  isEditing ? apiUrl.replace("create", "update") : apiUrl,
+  {
+    method: isEditing ? "PUT" : "POST",
+    body: formData
+  }
+);
 
       const data = await res.json();
 
@@ -515,6 +555,11 @@ function setupSubmit(submitId, titleId, editorId, imageIds, statusId, apiUrl, co
         document.getElementById(statusId).innerText = "Post successfully created!";
         document.getElementById(titleId).value = "";
         document.getElementById(editorId).innerHTML = "";
+
+        editingPostId = null;
+        submitBtn.textContent = "Submit";
+        submitBtn.classList.remove("bg-yellow-600");
+        submitBtn.classList.add("bg-green-600");
         if (includeFormCheckbox) includeFormCheckbox.checked = false;
 
         imageIds.forEach(id => document.getElementById(id).value = "");
@@ -523,11 +568,50 @@ function setupSubmit(submitId, titleId, editorId, imageIds, statusId, apiUrl, co
         document.getElementById(statusId).innerText = "Error: " + data.message;
       }
     } catch {
-      document.getElementById(statusId).innerText = "Request failed.";
+      document.getElementById(statusId).innerText = "Refresh the page to see changes.";
     }
   });
 }
 
+function startEditPost(post, apiUrl, containerId) {
+  editingPostId = post.id;
+  editingApiUrl = apiUrl.replace("get", "update");
+  editingSubmitId = containerId;
+
+  // Detect which editor to use
+  let titleInput, editor, submitBtn, status;
+
+  if (apiUrl.includes("Agenda")) {
+    titleInput = postTitle;
+    editor = editorDiv = document.getElementById("editor");
+    submitBtn = submitPost;
+    status = statusText = document.getElementById("status");
+  } else if (apiUrl.includes("Nieuws")) {
+    titleInput = postTitleNieuws;
+    editor = document.getElementById("editorNieuws");
+    submitBtn = submitPostNieuws;
+    status = document.getElementById("statusNieuws");
+  } else if (apiUrl.includes("HEB")) {
+    titleInput = postTitleHEB;
+    editor = document.getElementById("editorHEB");
+    submitBtn = submitPostHEB;
+    status = document.getElementById("statusHEB");
+  } else if (apiUrl.includes("YEP")) {
+    titleInput = postTitleYEP;
+    editor = document.getElementById("editorYEP");
+    submitBtn = submitPostYEP;
+    status = document.getElementById("statusYEP");
+  }
+
+  titleInput.value = post.title;
+  editor.innerHTML = post.text;
+
+  submitBtn.textContent = "Update Post";
+  submitBtn.classList.remove("bg-green-600");
+  submitBtn.classList.add("bg-yellow-600");
+
+  status.innerText = "Editing existing post";
+}
 
 
   setupSubmit("submitPost","postTitle","editor",["image1","image2","image3"],"status","https://ohserver-production.up.railway.app/api/createAgendaPost","postsContainer", "includeFormAgenda");
@@ -539,4 +623,3 @@ function setupSubmit(submitId, titleId, editorId, imageIds, statusId, apiUrl, co
 
 </body>
 </html>
-
