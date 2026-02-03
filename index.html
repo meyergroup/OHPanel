@@ -56,6 +56,16 @@
           <label class="block mb-2 font-semibold">Title</label>
           <input id="postTitle" type="text" placeholder="Enter post title" class="border p-2 rounded w-full mb-4"/>
 
+          <label class="block mb-2 font-semibold">
+  Link Name
+</label>
+<input
+  id="docIdAgenda"
+  type="text"
+  placeholder="e.g. workshop-ai-2026"
+  class="border p-2 rounded w-full mb-4 text-sm"
+/>
+
           <label class="block mb-2 font-semibold">Text</label>
           <div class="mb-2 flex space-x-2">
             <button onclick="formatText('bold', 'editor')" class="px-3 py-1 bg-gray-300 rounded hover:bg-gray-400">Bold</button>
@@ -77,6 +87,17 @@
   <input type="checkbox" id="includeFormAgenda" class="w-4 h-4" />
   IncludeForm
 </label>
+
+<div id="formLinkWrapperAgenda" class="hidden mb-4">
+  <label class="block mb-1 font-semibold text-sm">Form link</label>
+  <input
+    id="formLinkAgenda"
+    type="url"
+    placeholder="https://forms.google.com/..."
+    class="border p-2 rounded w-full text-sm"
+  />
+</div>
+
 
 </div>
 
@@ -104,6 +125,16 @@
           <label class="block mb-2 font-semibold">Title</label>
           <input id="postTitleNieuws" type="text" placeholder="Enter post title" class="border p-2 rounded w-full mb-4"/>
 
+          <label class="block mb-2 font-semibold">
+  Link Name
+</label>
+<input
+  id="docIdNieuws"
+  type="text"
+  placeholder="e.g. workshop-ai-2026"
+  class="border p-2 rounded w-full mb-4 text-sm"
+/>
+
           <label class="block mb-2 font-semibold">Text</label>
           <div class="mb-2 flex space-x-2">
             <button onclick="formatText('bold', 'editorNieuws')" class="px-3 py-1 bg-gray-300 rounded hover:bg-gray-400">Bold</button>
@@ -123,6 +154,16 @@
   <input type="checkbox" id="includeFormNieuws" class="w-4 h-4" />
   IncludeForm
 </label>
+
+<div id="formLinkWrapperNieuws" class="hidden mb-4">
+  <label class="block mb-1 font-semibold text-sm">Form link</label>
+  <input
+    id="formLinkNieuws"
+    type="url"
+    placeholder="https://forms.google.com/..."
+    class="border p-2 rounded w-full text-sm"
+  />
+</div>
 
 </div>
 
@@ -152,6 +193,16 @@
           <label class="block mb-2 font-semibold">Title</label>
           <input id="postTitleHEB" type="text" placeholder="Enter post title" class="border p-2 rounded w-full mb-4"/>
 
+          <label class="block mb-2 font-semibold">
+ Link Name
+</label>
+<input
+  id="docIdHEB"
+  type="text"
+  placeholder="e.g. workshop-ai-2026"
+  class="border p-2 rounded w-full mb-4 text-sm"
+/>
+
           <label class="block mb-2 font-semibold">Text</label>
           <div class="mb-2 flex space-x-2">
             <button onclick="formatText('bold', 'editorHEB')" class="px-3 py-1 bg-gray-300 rounded hover:bg-gray-400">Bold</button>
@@ -172,6 +223,16 @@
   <input type="checkbox" id="includeFormHEB" class="w-4 h-4" />
   IncludeForm
 </label>
+
+<div id="formLinkWrapperHEB" class="hidden mb-4">
+  <label class="block mb-1 font-semibold text-sm">Form link</label>
+  <input
+    id="formLinkHEB"
+    type="url"
+    placeholder="https://forms.google.com/..."
+    class="border p-2 rounded w-full text-sm"
+  />
+</div>
 
 </div>
 
@@ -201,6 +262,16 @@
           <label class="block mb-2 font-semibold">Title</label>
           <input id="postTitleYEP" type="text" placeholder="Enter post title" class="border p-2 rounded w-full mb-4"/>
 
+          <label class="block mb-2 font-semibold">
+  Link Name
+</label>
+<input
+  id="docIdYEP"
+  type="text"
+  placeholder="e.g. workshop-ai-2026"
+  class="border p-2 rounded w-full mb-4 text-sm"
+/>
+
           <label class="block mb-2 font-semibold">Text</label>
           <div class="mb-2 flex space-x-2">
             <button onclick="formatText('bold', 'editorYEP')" class="px-3 py-1 bg-gray-300 rounded hover:bg-gray-400">Bold</button>
@@ -221,6 +292,16 @@
   <input type="checkbox" id="includeFormYEP" class="w-4 h-4" />
   IncludeForm
 </label>
+
+<div id="formLinkWrapperYEP" class="hidden mb-4">
+  <label class="block mb-1 font-semibold text-sm">Form link</label>
+  <input
+    id="formLinkYEP"
+    type="url"
+    placeholder="https://forms.google.com/..."
+    class="border p-2 rounded w-full text-sm"
+  />
+</div>
 
 </div>
 
@@ -506,10 +587,27 @@ async function loadForms() {
 
   loadForms();
 
+
+  // formlinks fmcl
+  function toggleFormLink(checkboxId, wrapperId) {
+  const checkbox = document.getElementById(checkboxId);
+  const wrapper = document.getElementById(wrapperId);
+
+  checkbox.addEventListener("change", () => {
+    wrapper.classList.toggle("hidden", !checkbox.checked);
+  });
+}
+
+toggleFormLink("includeFormAgenda", "formLinkWrapperAgenda");
+toggleFormLink("includeFormNieuws", "formLinkWrapperNieuws");
+toggleFormLink("includeFormHEB", "formLinkWrapperHEB");
+toggleFormLink("includeFormYEP", "formLinkWrapperYEP");
+
+
   // ---------------------------
   // SUBMIT POSTS
   // ---------------------------
-function setupSubmit(submitId, titleId, editorId, imageIds, statusId, apiUrl, containerId, includeFormCheckboxId) {
+function setupSubmit(submitId, titleId, docIdInputId, editorId, imageIds, statusId, apiUrl, containerId, includeFormCheckboxId, formLinkInputId) {
   document.getElementById(submitId).addEventListener("click", async () => {
     const title = document.getElementById(titleId).value.trim();
     const text = document.getElementById(editorId).innerHTML.trim();
@@ -528,6 +626,22 @@ function setupSubmit(submitId, titleId, editorId, imageIds, statusId, apiUrl, co
       "IncludeForm",
       checkbox && checkbox.checked ? "true" : "false"
     );
+
+    const formLinkInput = document.getElementById(formLinkInputId);
+
+if (checkbox && checkbox.checked && formLinkInput?.value) {
+  formData.append("formLink", formLinkInput.value.trim());
+}
+
+const docId = document.getElementById(docIdInputId).value.trim();
+
+// if (!docId || !title || !text) {
+//   document.getElementById(statusId).innerText =
+//     "Please fill in document name, title and text.";
+//   return;
+// }
+
+formData.append("docId", docId);
 
     imageIds.forEach(id => {
       const file = document.getElementById(id).files[0];
@@ -614,10 +728,10 @@ function startEditPost(post, apiUrl, containerId) {
 }
 
 
-  setupSubmit("submitPost","postTitle","editor",["image1","image2","image3"],"status","https://ohserver-production.up.railway.app/api/createAgendaPost","postsContainer", "includeFormAgenda");
-  setupSubmit("submitPostNieuws","postTitleNieuws","editorNieuws",["image1Nieuws","image2Nieuws","image3Nieuws"],"statusNieuws","https://ohserver-production.up.railway.app/api/createNieuwsPost","postsContainerNieuws", "includeFormNieuws");
-  setupSubmit("submitPostHEB","postTitleHEB","editorHEB",["image1HEB","image2HEB","image3HEB"],"statusHEB","https://ohserver-production.up.railway.app/api/createHEBPost","postsContainerHEB", "includeFormHEB");
-  setupSubmit("submitPostYEP","postTitleYEP","editorYEP",["image1YEP","image2YEP","image3YEP"],"statusYEP","https://ohserver-production.up.railway.app/api/createYEPPost","postsContainerYEP", "includeFormYEP");
+  setupSubmit("submitPost","postTitle","docIdAgenda","editor",["image1","image2","image3"],"status","https://ohserver-production.up.railway.app/api/createAgendaPost","postsContainer", "includeFormAgenda", "formLinkAgenda");
+  setupSubmit("submitPostNieuws","postTitleNieuws", "docIdNieuws","editorNieuws",["image1Nieuws","image2Nieuws","image3Nieuws"],"statusNieuws","https://ohserver-production.up.railway.app/api/createNieuwsPost","postsContainerNieuws", "includeFormNieuws", "formLinkNieuws");
+  setupSubmit("submitPostHEB","postTitleHEB", "docIdHEB","editorHEB",["image1HEB","image2HEB","image3HEB"],"statusHEB","https://ohserver-production.up.railway.app/api/createHEBPost","postsContainerHEB", "includeFormHEB", "formLinkHEB");
+  setupSubmit("submitPostYEP","postTitleYEP", "docIdYEP","editorYEP",["image1YEP","image2YEP","image3YEP"],"statusYEP","https://ohserver-production.up.railway.app/api/createYEPPost","postsContainerYEP", "includeFormYEP", "formLinkYEP");
 
 </script>
 
