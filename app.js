@@ -130,16 +130,107 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") pingServer();
 });
 
+// ---------------------------------------------------------------------------
+// Server wake-up handling
+// The backend is serverless and needs time to boot after being idle. While it
+// boots, requests fail (network error / CORS failure) or return a gateway
+// error (502/503/504). We show a "loading" overlay and keep retrying until the
+// server responds, then the original request goes through.
+// ---------------------------------------------------------------------------
+const RETRY_STATUS_CODES = [502, 503, 504];
+const RETRY_DELAY_MS = 3000;
+
+(function injectServerOverlay() {
+  const style = document.createElement("style");
+  style.textContent = `
+    #serverLoadingOverlay {
+      position: fixed; inset: 0; z-index: 9999;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px);
+    }
+    #serverLoadingOverlay.is-visible { display: flex; }
+    #serverLoadingOverlay .server-loading-box {
+      background: #fff; color: #1f2937; padding: 28px 32px; border-radius: 16px;
+      max-width: 340px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.25);
+      font-family: inherit;
+    }
+    #serverLoadingOverlay .server-loading-spinner {
+      width: 36px; height: 36px; margin: 0 auto 16px;
+      border: 4px solid #e5e7eb; border-top-color: #4f46e5; border-radius: 50%;
+      animation: serverLoadingSpin 0.9s linear infinite;
+    }
+    #serverLoadingOverlay strong { display: block; font-size: 1.05rem; margin-bottom: 6px; }
+    #serverLoadingOverlay span { font-size: 0.9rem; color: #6b7280; }
+    @keyframes serverLoadingSpin { to { transform: rotate(360deg); } }
+  `;
+  document.head.appendChild(style);
+
+  const overlay = document.createElement("div");
+  overlay.id = "serverLoadingOverlay";
+  overlay.setAttribute("role", "alert");
+  overlay.setAttribute("aria-live", "assertive");
+  overlay.innerHTML = `
+    <div class="server-loading-box">
+      <div class="server-loading-spinner"></div>
+      <strong>Loading, please wait...</strong>
+      <span>The server is starting up. This can take a little while. Your request will continue automatically.</span>
+    </div>`;
+  document.body.appendChild(overlay);
+})();
+
+// Counter so overlapping requests don't hide the overlay too early.
+let serverWaitCount = 0;
+
+function showServerLoading() {
+  serverWaitCount++;
+  document.getElementById("serverLoadingOverlay").classList.add("is-visible");
+}
+
+function hideServerLoading() {
+  serverWaitCount = Math.max(0, serverWaitCount - 1);
+  if (serverWaitCount === 0) {
+    document.getElementById("serverLoadingOverlay").classList.remove("is-visible");
+  }
+}
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 async function fetchWithApiKey(url, options = {}) {
   if (!apiKey) requestApiKey();
 
   const headers = new Headers(options.headers || {});
   headers.set("x-api-key", apiKey);
 
-  return fetch(url, {
-    ...options,
-    headers
-  });
+  let waiting = false;
+
+  try {
+    while (true) {
+      let response = null;
+      let failed = false;
+
+      try {
+        response = await fetch(url, { ...options, headers });
+        // Gateway errors mean the server is still booting.
+        if (RETRY_STATUS_CODES.includes(response.status)) failed = true;
+      } catch (error) {
+        // Network/CORS failure: typical while a serverless host is cold-starting.
+        failed = true;
+      }
+
+      if (!failed) return response;
+
+      if (!waiting) {
+        waiting = true;
+        showServerLoading();
+      }
+
+      // Nudge the server awake and wait before retrying the original request.
+      pingServer();
+      await sleep(RETRY_DELAY_MS);
+    }
+  } finally {
+    if (waiting) hideServerLoading();
+  }
 }
 
 function closeCards(exceptCard = null) {
